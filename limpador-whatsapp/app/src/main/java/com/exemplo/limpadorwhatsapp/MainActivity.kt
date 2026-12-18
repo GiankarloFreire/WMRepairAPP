@@ -12,28 +12,23 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.exemplo.limpadorwhatsapp.ui.MainScreen
+import com.exemplo.limpadorwhatsapp.ui.theme.WMRepairTheme
 
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            // Começa seguindo o tema atual do celular (claro ou escuro)
             val systemDark = isSystemInDarkTheme()
             var isDarkTheme by remember { mutableStateOf(systemDark) }
 
-            // Escolhe a paleta do Material 3 com base no estado atual
-            val colorScheme = if (isDarkTheme) darkColorScheme() else lightColorScheme()
-
-            MaterialTheme(colorScheme = colorScheme) {
+            WMRepairTheme(darkTheme = isDarkTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
