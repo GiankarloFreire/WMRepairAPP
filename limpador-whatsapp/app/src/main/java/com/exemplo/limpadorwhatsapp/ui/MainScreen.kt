@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.exemplo.limpadorwhatsapp.model.WhatsappFile
 import com.exemplo.limpadorwhatsapp.viewmodel.CleanerViewModel
 
 @Composable
@@ -25,6 +26,11 @@ fun MainScreen(
 ) {
     var hasPermission by remember { mutableStateOf(checkStoragePermission()) }
     var selectedTabIndex by remember { mutableIntStateOf(0) }
+
+    // Estados que controlam qual arquivo está aguardando confirmação no AlertDialog
+    // Se for null, o diálogo fica fechado
+    var fileToDelete by remember { mutableStateOf<WhatsappFile?>(null) }
+    var audioToCompress by remember { mutableStateOf<WhatsappFile?>(null) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -148,14 +154,83 @@ fun MainScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         when (selectedTabIndex) {
-            0 -> DuplicatesTabContent(viewModel = viewModel)
-            1 -> AudiosTabContent(viewModel = viewModel)
+            0 -> DuplicatesTabContent(
+                viewModel = viewModel,
+                onRequestDelete = { file -> fileToDelete = file }
+            )
+            1 -> AudiosTabContent(
+                viewModel = viewModel,
+                onRequestCompress = { audio -> audioToCompress = audio }
+            )
         }
+    }
+
+    // --- DIÁLOGO DE CONFIRMAÇÃO: APAGAR DUPLICATA ---
+    fileToDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { fileToDelete = null }, // Fecha se tocar fora ou apertar Voltar
+            title = {
+                Text(text = "Apagar arquivo?")
+            },
+            text = {
+                Text(
+                    text = "Tem certeza que deseja apagar permanentemente:\n\n${target.name}\nTamanho: ${target.formattedSize()}"
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteDuplicate(target)
+                        fileToDelete = null // Fecha o diálogo
+                    }
+                ) {
+                    Text("Apagar", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { fileToDelete = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    // --- DIÁLOGO DE CONFIRMAÇÃO: COMPRIMIR ÁUDIO ---
+    audioToCompress?.let { target ->
+        AlertDialog(
+            onDismissRequest = { audioToCompress = null },
+            title = {
+                Text(text = "Comprimir áudio?")
+            },
+            text = {
+                Text(
+                    text = "O arquivo ${target.name} (${target.formattedSize()}) será convertido para Opus 24kbps.\n\nO original só será apagado se a nova versão ficar realmente menor."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.compressAudio(target)
+                        audioToCompress = null // Fecha o diálogo
+                    }
+                ) {
+                    Text("Comprimir")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { audioToCompress = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }
 
 @Composable
-private fun DuplicatesTabContent(viewModel: CleanerViewModel) {
+private fun DuplicatesTabContent(
+    viewModel: CleanerViewModel,
+    onRequestDelete: (WhatsappFile) -> Unit
+) {
     if (viewModel.duplicates.isEmpty() && !viewModel.isLoading) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -194,7 +269,7 @@ private fun DuplicatesTabContent(viewModel: CleanerViewModel) {
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodySmall
                             )
-                            TextButton(onClick = { viewModel.deleteDuplicate(file) }) {
+                            TextButton(onClick = { onRequestDelete(file) }) {
                                 Text("Apagar", color = MaterialTheme.colorScheme.error)
                             }
                         }
@@ -206,7 +281,10 @@ private fun DuplicatesTabContent(viewModel: CleanerViewModel) {
 }
 
 @Composable
-private fun AudiosTabContent(viewModel: CleanerViewModel) {
+private fun AudiosTabContent(
+    viewModel: CleanerViewModel,
+    onRequestCompress: (WhatsappFile) -> Unit
+) {
     if (viewModel.audios.isEmpty() && !viewModel.isLoading) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -241,7 +319,7 @@ private fun AudiosTabContent(viewModel: CleanerViewModel) {
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    Button(onClick = { viewModel.compressAudio(audio) }) {
+                    Button(onClick = { onRequestCompress(audio) }) {
                         Text("Comprimir")
                     }
                 }
