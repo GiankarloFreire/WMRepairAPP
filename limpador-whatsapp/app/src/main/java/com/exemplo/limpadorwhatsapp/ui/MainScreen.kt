@@ -17,17 +17,15 @@ import com.exemplo.limpadorwhatsapp.viewmodel.CleanerViewModel
 
 @Composable
 fun MainScreen(
+    isDarkTheme: Boolean,
+    onToggleTheme: () -> Unit,
     checkStoragePermission: () -> Boolean,
     onRequestPermission: () -> Unit,
     viewModel: CleanerViewModel = viewModel()
 ) {
-    // Estado que guarda se a permissão está ativa ou não
     var hasPermission by remember { mutableStateOf(checkStoragePermission()) }
-
-    // Estado da aba selecionada: 0 = Duplicatas, 1 = Áudios
     var selectedTabIndex by remember { mutableIntStateOf(0) }
 
-    // Observa quando o usuário volta das Configurações do Android para atualizar a tela
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -46,15 +44,28 @@ fun MainScreen(
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        Text(
-            text = "Limpador de WhatsApp",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold
-        )
+        // Cabeçalho com título e botão de alternância de tema
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Limpador de WhatsApp",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
 
-        Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = onToggleTheme,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Text(if (isDarkTheme) "☀️ Claro" else "🌙 Escuro")
+            }
+        }
 
-        // Se ainda NÃO tiver permissão, mostra o cartão de aviso e para aqui
+        Spacer(modifier = Modifier.height(12.dp))
+
         if (!hasPermission) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -87,7 +98,6 @@ fun MainScreen(
             return@Column
         }
 
-        // Espaço liberado na sessão
         val savedMb = viewModel.totalSavedBytes / (1024.0 * 1024.0)
         Text(
             text = "Espaço liberado: ${String.format("%.2f MB", savedMb)}",
@@ -115,13 +125,11 @@ fun MainScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Títulos das abas com a quantidade atual de cada lista
         val tabs = listOf(
             "Duplicatas (${viewModel.duplicates.size})",
             "Áudios (${viewModel.audios.size})"
         )
 
-        // Barra de abas (TabRow)
         TabRow(selectedTabIndex = selectedTabIndex) {
             tabs.forEachIndexed { index, title ->
                 Tab(
@@ -139,19 +147,13 @@ fun MainScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Conteúdo exibido conforme a aba ativa
         when (selectedTabIndex) {
-            0 -> DuplicatesTabContent(
-                viewModel = viewModel
-            )
-            1 -> AudiosTabContent(
-                viewModel = viewModel
-            )
+            0 -> DuplicatesTabContent(viewModel = viewModel)
+            1 -> AudiosTabContent(viewModel = viewModel)
         }
     }
 }
 
-// --- CONTEÚDO DA ABA 1: DUPLICATAS ---
 @Composable
 private fun DuplicatesTabContent(viewModel: CleanerViewModel) {
     if (viewModel.duplicates.isEmpty() && !viewModel.isLoading) {
@@ -203,7 +205,6 @@ private fun DuplicatesTabContent(viewModel: CleanerViewModel) {
     }
 }
 
-// --- CONTEÚDO DA ABA 2: ÁUDIOS ---
 @Composable
 private fun AudiosTabContent(viewModel: CleanerViewModel) {
     if (viewModel.audios.isEmpty() && !viewModel.isLoading) {
