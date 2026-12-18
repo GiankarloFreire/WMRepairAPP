@@ -1,10 +1,28 @@
-# 🧹 Limpador de WhatsApp (Android)
+<p align="center">
+  <img src="assets/logo.svg" alt="WMRepair Logo" width="160" height="160" />
+</p>
+
+<h1 align="center">WMRepair</h1>
+
+<p align="center">
+  <strong>Limpador e Reparador de Armazenamento do WhatsApp</strong><br />
+  Libere espaço, elimine duplicatas e otimize áudios pesados de forma inteligente.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white" alt="Android" />
+  <img src="https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin" />
+  <img src="https://img.shields.io/badge/Jetpack_Compose-Material_3-4285F4?logo=jetpackcompose&logoColor=white" alt="Compose" />
+  <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License MIT" />
+</p>
+
+---
 
 Aplicativo Android nativo desenvolvido em **Kotlin** e **Jetpack Compose** com **Material 3** para ajudar a liberar espaço na memória interna do dispositivo, identificando arquivos duplicados do WhatsApp e comprimindo arquivos de áudio pesados.
 
 ---
 
-## ✨ Funcionalidades
+## Funcionalidades
 
 - **Detecção de arquivos duplicados via SHA-256:** Varre recursivamente o diretório de mídia do WhatsApp (`Android/media/com.whatsapp/WhatsApp/Media`) e compara o hash criptográfico dos arquivos para encontrar cópias idênticas, mesmo com nomes diferentes.
 - **Exclusão segura com confirmação:** Exibe grupos de duplicatas em abas organizadas e solicita confirmação via `AlertDialog` antes de remover qualquer arquivo permanentemente.
