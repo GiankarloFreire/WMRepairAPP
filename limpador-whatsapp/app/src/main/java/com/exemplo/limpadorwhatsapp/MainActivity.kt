@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.exemplo.limpadorwhatsapp.ui.MainScreen
 import com.exemplo.limpadorwhatsapp.ui.SplashScreen
+import com.exemplo.limpadorwhatsapp.ui.theme.AppLanguage
 import com.exemplo.limpadorwhatsapp.ui.theme.WMRepairTheme
 
 class MainActivity : ComponentActivity() {
@@ -31,6 +32,9 @@ class MainActivity : ComponentActivity() {
             val systemDark = isSystemInDarkTheme()
             var isDarkTheme by remember { mutableStateOf(systemDark) }
             var showSplash by remember { mutableStateOf(true) }
+
+            // Idioma nativo padrão do app: Português (Brasil)
+            var currentLanguage by remember { mutableStateOf(AppLanguage.PT_BR) }
 
             WMRepairTheme(darkTheme = isDarkTheme) {
                 Surface(
@@ -50,6 +54,8 @@ class MainActivity : ComponentActivity() {
                             MainScreen(
                                 isDarkTheme = isDarkTheme,
                                 onToggleTheme = { isDarkTheme = !isDarkTheme },
+                                currentLanguage = currentLanguage,
+                                onLanguageChange = { currentLanguage = it },
                                 checkStoragePermission = { hasAllFilesPermission() },
                                 onRequestPermission = { requestAllFilesPermission() }
                             )
