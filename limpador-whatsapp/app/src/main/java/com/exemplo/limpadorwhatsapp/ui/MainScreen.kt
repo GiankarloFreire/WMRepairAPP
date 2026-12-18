@@ -1,5 +1,6 @@
 package com.exemplo.limpadorwhatsapp.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -8,11 +9,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.exemplo.limpadorwhatsapp.R
 import com.exemplo.limpadorwhatsapp.model.WhatsappFile
 import com.exemplo.limpadorwhatsapp.viewmodel.CleanerViewModel
 
@@ -27,8 +30,6 @@ fun MainScreen(
     var hasPermission by remember { mutableStateOf(checkStoragePermission()) }
     var selectedTabIndex by remember { mutableIntStateOf(0) }
 
-    // Estados que controlam qual arquivo está aguardando confirmação no AlertDialog
-    // Se for null, o diálogo fica fechado
     var fileToDelete by remember { mutableStateOf<WhatsappFile?>(null) }
     var audioToCompress by remember { mutableStateOf<WhatsappFile?>(null) }
 
@@ -50,17 +51,28 @@ fun MainScreen(
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // Cabeçalho com título e botão de alternância de tema
+        // Cabeçalho com Logo + Título WMRepair + Botão de Tema
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "Limpador de WhatsApp",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_wmrepair_logo),
+                    contentDescription = "Logo WMRepair",
+                    modifier = Modifier.size(44.dp)
+                )
+                Text(
+                    text = "WMRepair",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
 
             OutlinedButton(
                 onClick = onToggleTheme,
@@ -70,7 +82,7 @@ fun MainScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         if (!hasPermission) {
             Card(
@@ -88,7 +100,7 @@ fun MainScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "No Android 11+, você precisa autorizar o acesso a todos os arquivos para que o app consiga encontrar e apagar duplicatas ou áudios do WhatsApp.",
+                        text = "No Android 11+, você precisa autorizar o acesso a todos os arquivos para que o WMRepair encontre e limpe duplicatas ou áudios do WhatsApp.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onErrorContainer
                     )
@@ -105,13 +117,34 @@ fun MainScreen(
         }
 
         val savedMb = viewModel.totalSavedBytes / (1024.0 * 1024.0)
-        Text(
-            text = "Espaço liberado: ${String.format("%.2f MB", savedMb)}",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.primary
-        )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer
+            )
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Espaço liberado",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    text = String.format("%.2f MB", savedMb),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+        }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         Button(
             onClick = { viewModel.scanWhatsapp() },
@@ -125,11 +158,12 @@ fun MainScreen(
             LinearProgressIndicator(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 8.dp)
+                    .padding(vertical = 8.dp),
+                color = MaterialTheme.colorScheme.primary
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         val tabs = listOf(
             "Duplicatas (${viewModel.duplicates.size})",
@@ -168,10 +202,8 @@ fun MainScreen(
     // --- DIÁLOGO DE CONFIRMAÇÃO: APAGAR DUPLICATA ---
     fileToDelete?.let { target ->
         AlertDialog(
-            onDismissRequest = { fileToDelete = null }, // Fecha se tocar fora ou apertar Voltar
-            title = {
-                Text(text = "Apagar arquivo?")
-            },
+            onDismissRequest = { fileToDelete = null },
+            title = { Text(text = "Apagar arquivo?") },
             text = {
                 Text(
                     text = "Tem certeza que deseja apagar permanentemente:\n\n${target.name}\nTamanho: ${target.formattedSize()}"
@@ -181,7 +213,7 @@ fun MainScreen(
                 TextButton(
                     onClick = {
                         viewModel.deleteDuplicate(target)
-                        fileToDelete = null // Fecha o diálogo
+                        fileToDelete = null
                     }
                 ) {
                     Text("Apagar", color = MaterialTheme.colorScheme.error)
@@ -199,9 +231,7 @@ fun MainScreen(
     audioToCompress?.let { target ->
         AlertDialog(
             onDismissRequest = { audioToCompress = null },
-            title = {
-                Text(text = "Comprimir áudio?")
-            },
+            title = { Text(text = "Comprimir áudio?") },
             text = {
                 Text(
                     text = "O arquivo ${target.name} (${target.formattedSize()}) será convertido para Opus 24kbps.\n\nO original só será apagado se a nova versão ficar realmente menor."
@@ -211,7 +241,7 @@ fun MainScreen(
                 Button(
                     onClick = {
                         viewModel.compressAudio(target)
-                        audioToCompress = null // Fecha o diálogo
+                        audioToCompress = null
                     }
                 ) {
                     Text("Comprimir")
@@ -250,11 +280,17 @@ private fun DuplicatesTabContent(
         modifier = Modifier.fillMaxSize()
     ) {
         items(viewModel.duplicates) { group ->
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
                         text = "${group.files.size} cópias idênticas",
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     group.files.forEach { file ->
                         Row(
@@ -267,7 +303,8 @@ private fun DuplicatesTabContent(
                             Text(
                                 text = "${file.name} (${file.formattedSize()})",
                                 modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             TextButton(onClick = { onRequestDelete(file) }) {
                                 Text("Apagar", color = MaterialTheme.colorScheme.error)
@@ -304,7 +341,12 @@ private fun AudiosTabContent(
         modifier = Modifier.fillMaxSize()
     ) {
         items(viewModel.audios) { audio ->
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -313,10 +355,15 @@ private fun AudiosTabContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = audio.name, fontWeight = FontWeight.Medium)
+                        Text(
+                            text = audio.name,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                         Text(
                             text = "Tamanho atual: ${audio.formattedSize()}",
-                            style = MaterialTheme.typography.bodySmall
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Button(onClick = { onRequestCompress(audio) }) {
