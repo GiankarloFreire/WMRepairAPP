@@ -1,0 +1,8 @@
+
+> Lembre-se apenas de trocar `SEU_USUARIO` pelo seu nome de usuário real no GitHub na seção **Como Executar Localmente**.
+
+<ElicitationsGroup message="Para finalizar a configuração do seu repositório e testar o app:">
+  <Elicitation label="Ver os comandos git no terminal zsh para subir tudo" query="Mostre o passo a passo completo de comandos git no terminal zsh do macOS para enviar a pasta limpador-whatsapp para o GitHub."/>
+  <Elicitation label="Aprender a rodar esse app no celular Android via USB" query="Explique como ativar a depuração USB no Android e rodar esse projeto do Android Studio no meu celular real."/>
+  <Elicitation label="Adicionar um arquivo LICENSE (MIT) ao repositório" query="Gere o texto de um arquivo LICENSE com a licença MIT para adicionar na raiz do meu repositório no GitHub."/>
+</ElicitationsGroup>
