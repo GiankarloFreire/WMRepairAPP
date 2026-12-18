@@ -16,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.exemplo.limpadorwhatsapp.R
+import com.exemplo.limpadorwhatsapp.model.AudioStatus
 import com.exemplo.limpadorwhatsapp.model.WhatsappFile
 import com.exemplo.limpadorwhatsapp.viewmodel.CleanerViewModel
 
@@ -340,34 +341,87 @@ private fun AudiosTabContent(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(viewModel.audios) { audio ->
+        items(viewModel.audios, key = { it.file.absolutePath }) { audio ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = audio.name,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "Tamanho atual: ${audio.formattedSize()}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = audio.name,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Tamanho atual: ${audio.formattedSize()}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        // Botão muda conforme o status individual do áudio
+                        when (audio.status) {
+                            AudioStatus.IDLE, AudioStatus.ERROR -> {
+                                Button(onClick = { onRequestCompress(audio) }) {
+                                    Text(if (audio.status == AudioStatus.ERROR) "Tentar de novo" else "Comprimir")
+                                }
+                            }
+                            AudioStatus.COMPRESSING -> {
+                                Text(
+                                    text = "${(audio.progress * 100).toInt()}%",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            AudioStatus.DONE -> {
+                                Text(
+                                    text = "✓ Pronto",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            AudioStatus.NO_SAVING -> {
+                                Text(
+                                    text = "Otimizado",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    // Barra de progresso exibida apenas enquanto estiver comprimindo
+                    if (audio.status == AudioStatus.COMPRESSING) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        LinearProgressIndicator(
+                            progress = { audio.progress },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
-                    Button(onClick = { onRequestCompress(audio) }) {
-                        Text("Comprimir")
+
+                    // Mensagem de status abaixo da linha principal
+                    if (audio.statusMessage.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = audio.statusMessage,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = when (audio.status) {
+                                AudioStatus.ERROR -> MaterialTheme.colorScheme.error
+                                AudioStatus.DONE -> MaterialTheme.colorScheme.primary
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
                     }
                 }
             }
