@@ -28,3 +28,8 @@ Model (WhatsappFile.kt): Define o formato dos dados (ex: um arquivo de áudio ou
 Logic / Repository (StorageManager.kt): Faz o trabalho pesado: varrer a pasta do WhatsApp, calcular o hash SHA-256 para achar duplicatas, comprimir áudios com FFmpeg e apagar arquivos.
 ViewModel (CleanerViewModel.kt): É a ponte entre a tela e a lógica. Ele guarda o estado atual da tela (lista de duplicatas, lista de áudios, se está carregando, quanto espaço foi liberado) e dispara as tarefas em segundo plano usando Coroutines.
 View (MainScreen.kt): Feita em Jetpack Compose. Ela apenas lê o estado do ViewModel, desenha os botões/listas e avisa o ViewModel quando o usuário clica em algo.
+
+Parte 3: O Código Completo e Comentado
+
+No Android Studio, ao criar um projeto Empty Activity (Compose), você precisará adicionar a biblioteca do FFmpeg no arquivo build.gradle.kts (Module: app) para a compressão de áudio funcionar:
+Também é preciso declarar a permissão no arquivo AndroidManifest.xml:
