@@ -18,13 +18,15 @@ class CleanerViewModel : ViewModel() {
 
     private val storageManager = StorageManager()
 
-    // Guarda a referência da Coroutine da fila para podermos cancelá-la
     private var batchJob: Job? = null
 
     var isLoading by mutableStateOf(false)
         private set
 
     var isCompressingAll by mutableStateOf(false)
+        private set
+
+    var isDeletingDuplicates by mutableStateOf(false)
         private set
 
     var duplicates by mutableStateOf<List<DuplicateGroup>>(emptyList())
@@ -54,14 +56,42 @@ class CleanerViewModel : ViewModel() {
         }
     }
 
-    // Comprime um único áudio (usado ao clicar no botão individual do card)
+    // Retorna apenas as cópias extras (mantendo o arquivo mais antigo de cada grupo)
+    fun getExtraDuplicateFiles(): List<WhatsappFile> {
+        return duplicates.flatMap { group ->
+            group.files
+                .sortedBy { it.file.lastModified() }
+                .drop(1) // Mantém o 1º arquivo (original) intacto
+        }
+    }
+
+    // Apaga todas as cópias extras em lote e atualiza o espaço liberado
+    fun deleteAllExtraDuplicates() {
+        if (isDeletingDuplicates) return
+
+        val extras = getExtraDuplicateFiles()
+        if (extras.isEmpty()) return
+
+        viewModelScope.launch {
+            isDeletingDuplicates = true
+            var savedNow = 0L
+            for (file in extras) {
+                if (storageManager.deleteFile(file)) {
+                    savedNow += file.sizeBytes
+                }
+            }
+            totalSavedBytes += savedNow
+            duplicates = storageManager.findDuplicates()
+            isDeletingDuplicates = false
+        }
+    }
+
     fun compressAudio(audio: WhatsappFile) {
         viewModelScope.launch {
             compressSingleAudio(audio)
         }
     }
 
-    // Comprime todos os áudios pendentes (IDLE ou ERROR) um por um em fila
     fun compressAllAudios() {
         if (isCompressingAll) return
 
@@ -85,12 +115,10 @@ class CleanerViewModel : ViewModel() {
         }
     }
 
-    // Interrompe a fila de compressão
     fun cancelBatchCompression() {
         batchJob?.cancel()
     }
 
-    // Função suspensa interna: só retorna quando o FFmpegKit termina este áudio
     private suspend fun compressSingleAudio(audio: WhatsappFile) {
         updateAudioItem(audio.file.absolutePath) {
             it.copy(
@@ -110,7 +138,6 @@ class CleanerViewModel : ViewModel() {
                 }
             }
         } catch (e: CancellationException) {
-            // Se foi cancelado no meio, volta o card para IDLE
             updateAudioItem(audio.file.absolutePath) {
                 it.copy(
                     status = AudioStatus.IDLE,
