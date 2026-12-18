@@ -32,4 +32,40 @@ View (MainScreen.kt): Feita em Jetpack Compose. Ela apenas lê o estado do ViewM
 Parte 3: O Código Completo e Comentado
 
 No Android Studio, ao criar um projeto Empty Activity (Compose), você precisará adicionar a biblioteca do FFmpeg no arquivo build.gradle.kts (Module: app) para a compressão de áudio funcionar:
+dependencies {
+    // Biblioteca FFmpegKit para comprimir áudios (ex: converter para Opus 24kbps)
+    implementation("com.arthenica:ffmpeg-kit-min:6.0-2")
+    // Para usar ViewModel junto com Jetpack Compose
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.0")
+}
+
+
 Também é preciso declarar a permissão no arquivo AndroidManifest.xml:
+
+<!-- Permissão necessária no Android 11+ para acessar pastas de outros apps como o WhatsApp -->
+<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+
+
+Agora, veja os 4 arquivos principais do app:
+
+1. Model (WhatsappFile.kt)
+
+Aqui definimos o que é um arquivo encontrado e o que é um grupo de duplicatas.
+
+2. Lógica de Arquivos e FFmpeg (StorageManager.kt)
+
+Esta classe contém os algoritmos reais: varrer pastas, gerar hash SHA-256 e comprimir áudios.
+
+3. ViewModel (CleanerViewModel.kt)
+
+Gerencia o estado da tela e conecta os cliques da interface com o StorageManager.
+
+4. View (MainScreen.kt)
+
+A interface visual construída com Jetpack Compose.
+
+O que falta para rodar no celular?
+
+Antes de clicar em "Analisar WhatsApp", o usuário precisa conceder a permissão MANAGE_EXTERNAL_STORAGE nas configurações do Android. No onCreate ou em um botão inicial, você pode abrir a tela de permissão usando Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION) passando o pacote do seu app.
+
+
