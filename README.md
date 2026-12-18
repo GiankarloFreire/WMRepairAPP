@@ -27,3 +27,7 @@ Coroutines (Kotlin),Processamento em segundo plano,"Essencial para ler centenas 
 FFmpegKit,Motor de compressão de áudio,A biblioteca mais confiável para converter e comprimir praticamente qualquer formato de áudio direto no celular.
 
 Alternativa para multiplataforma: Você poderia usar Flutter (Dart), mas mesmo assim teria que escrever código nativo em Kotlin por baixo dos panos (usando Platform Channels) para lidar com as permissões do Android, e a versão para iOS continuaria bloqueada pela Apple. Por isso, ir direto de Kotlin + Jetpack Compose é o caminho mais curto e robusto.
+
+Conceito Visual
+Paleta: Gradiente de azul profundo (confiança, armazenamento/sistema) para verde vibrante (WhatsApp, limpeza e espaço liberado).
+Símbolo: Ícone em formato squircle (padrão de apps Android) combinando um anel de reparo/reciclagem de memória, um balão de mensagem/chip estilizado e ondas de áudio embutidas em um monograma sutil W.
