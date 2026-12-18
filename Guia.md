@@ -1,4 +1,5 @@
-#Guia de desenvolvimento do app
+# Guia de desenvolvimento do APP
+
 
 Vamos dividir este guia em três partes: fundamentos, arquitetura do aplicativo e o código comentado passo a passo.
 
