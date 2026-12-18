@@ -1,3 +1,22 @@
+<p align="center">
+  <img src="assets/logo.svg" alt="WMRepair Logo" width="160" height="160" />
+</p>
+
+<h1 align="center">WMRepair</h1>
+
+<p align="center">
+  <strong>Limpador e Reparador de Armazenamento do WhatsApp</strong><br />
+  Libere espaço, elimine duplicatas e otimize áudios pesados de forma inteligente.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white" alt="Android" />
+  <img src="https://img.shields.io/badge/Kotlin-1.9.24-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin" />
+  <img src="https://img.shields.io/badge/Jetpack_Compose-Material_3-4285F4?logo=jetpackcompose&logoColor=white" alt="Compose" />
+  <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License MIT" />
+</p>
+
+---
 # WMRepairAPP
 Desenvolvimento de aplicativo de reparo de memória de celular, acessando a memória de armazenamento do dispositivo, liberando o espaço na memória interna do dispositivo, identificando arquivos duplicados do whatsapp, e fornecendo a opção de deletar as duplicatas, também identificando todos os arquivos de audio do whatsapp e fornecendo a opção de redimensionar o arquivo de audio e apagando o que ocupa mais espaço.
 
