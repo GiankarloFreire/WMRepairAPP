@@ -24,6 +24,9 @@ fun MainScreen(
     // Estado que guarda se a permissão está ativa ou não
     var hasPermission by remember { mutableStateOf(checkStoragePermission()) }
 
+    // Estado da aba selecionada: 0 = Duplicatas, 1 = Áudios
+    var selectedTabIndex by remember { mutableIntStateOf(0) }
+
     // Observa quando o usuário volta das Configurações do Android para atualizar a tela
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -51,7 +54,7 @@ fun MainScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Se ainda NÃO tiver permissão, mostra um cartão explicando e o botão para conceder
+        // Se ainda NÃO tiver permissão, mostra o cartão de aviso e para aqui
         if (!hasPermission) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -81,9 +84,10 @@ fun MainScreen(
                     }
                 }
             }
-            return@Column // Não exibe o restante da tela enquanto não houver permissão
+            return@Column
         }
 
+        // Espaço liberado na sessão
         val savedMb = viewModel.totalSavedBytes / (1024.0 * 1024.0)
         Text(
             text = "Espaço liberado: ${String.format("%.2f MB", savedMb)}",
@@ -111,75 +115,133 @@ fun MainScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            item {
-                Text(
-                    text = "Duplicatas encontradas (${viewModel.duplicates.size} grupos)",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+        // Títulos das abas com a quantidade atual de cada lista
+        val tabs = listOf(
+            "Duplicatas (${viewModel.duplicates.size})",
+            "Áudios (${viewModel.audios.size})"
+        )
+
+        // Barra de abas (TabRow)
+        TabRow(selectedTabIndex = selectedTabIndex) {
+            tabs.forEachIndexed { index, title ->
+                Tab(
+                    selected = selectedTabIndex == index,
+                    onClick = { selectedTabIndex = index },
+                    text = {
+                        Text(
+                            text = title,
+                            fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
                 )
             }
+        }
 
-            items(viewModel.duplicates) { group ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(
-                            text = "${group.files.size} cópias idênticas",
-                            fontWeight = FontWeight.Bold
-                        )
-                        group.files.forEach { file ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "${file.name} (${file.formattedSize()})",
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                TextButton(onClick = { viewModel.deleteDuplicate(file) }) {
-                                    Text("Apagar", color = MaterialTheme.colorScheme.error)
-                                }
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Conteúdo exibido conforme a aba ativa
+        when (selectedTabIndex) {
+            0 -> DuplicatesTabContent(
+                viewModel = viewModel
+            )
+            1 -> AudiosTabContent(
+                viewModel = viewModel
+            )
+        }
+    }
+}
+
+// --- CONTEÚDO DA ABA 1: DUPLICATAS ---
+@Composable
+private fun DuplicatesTabContent(viewModel: CleanerViewModel) {
+    if (viewModel.duplicates.isEmpty() && !viewModel.isLoading) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Nenhuma duplicata encontrada.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        return
+    }
+
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        items(viewModel.duplicates) { group ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = "${group.files.size} cópias idênticas",
+                        fontWeight = FontWeight.Bold
+                    )
+                    group.files.forEach { file ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${file.name} (${file.formattedSize()})",
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            TextButton(onClick = { viewModel.deleteDuplicate(file) }) {
+                                Text("Apagar", color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
 
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "Áudios do WhatsApp (${viewModel.audios.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+// --- CONTEÚDO DA ABA 2: ÁUDIOS ---
+@Composable
+private fun AudiosTabContent(viewModel: CleanerViewModel) {
+    if (viewModel.audios.isEmpty() && !viewModel.isLoading) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Nenhum áudio encontrado.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        return
+    }
 
-            items(viewModel.audios) { audio ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(text = audio.name, fontWeight = FontWeight.Medium)
-                            Text(
-                                text = "Tamanho atual: ${audio.formattedSize()}",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                        Button(onClick = { viewModel.compressAudio(audio) }) {
-                            Text("Comprimir")
-                        }
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        items(viewModel.audios) { audio ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = audio.name, fontWeight = FontWeight.Medium)
+                        Text(
+                            text = "Tamanho atual: ${audio.formattedSize()}",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    Button(onClick = { viewModel.compressAudio(audio) }) {
+                        Text("Comprimir")
                     }
                 }
             }
