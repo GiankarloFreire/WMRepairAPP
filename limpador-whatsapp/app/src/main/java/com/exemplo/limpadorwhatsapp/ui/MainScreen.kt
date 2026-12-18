@@ -34,6 +34,7 @@ fun MainScreen(
     var fileToDelete by remember { mutableStateOf<WhatsappFile?>(null) }
     var audioToCompress by remember { mutableStateOf<WhatsappFile?>(null) }
     var showCompressAllDialog by remember { mutableStateOf(false) }
+    var showDeleteAllDuplicatesDialog by remember { mutableStateOf(false) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -151,7 +152,7 @@ fun MainScreen(
         Button(
             onClick = { viewModel.scanWhatsapp() },
             modifier = Modifier.fillMaxWidth(),
-            enabled = !viewModel.isLoading && !viewModel.isCompressingAll
+            enabled = !viewModel.isLoading && !viewModel.isCompressingAll && !viewModel.isDeletingDuplicates
         ) {
             Text(if (viewModel.isLoading) "Analisando arquivos..." else "Analisar WhatsApp")
         }
@@ -192,7 +193,8 @@ fun MainScreen(
         when (selectedTabIndex) {
             0 -> DuplicatesTabContent(
                 viewModel = viewModel,
-                onRequestDelete = { file -> fileToDelete = file }
+                onRequestDelete = { file -> fileToDelete = file },
+                onRequestDeleteAllExtras = { showDeleteAllDuplicatesDialog = true }
             )
             1 -> AudiosTabContent(
                 viewModel = viewModel,
@@ -202,7 +204,7 @@ fun MainScreen(
         }
     }
 
-    // --- DIÁLOGO DE CONFIRMAÇÃO: APAGAR DUPLICATA ---
+    // --- DIÁLOGO DE CONFIRMAÇÃO: APAGAR DUPLICATA INDIVIDUAL ---
     fileToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { fileToDelete = null },
@@ -224,6 +226,39 @@ fun MainScreen(
             },
             dismissButton = {
                 TextButton(onClick = { fileToDelete = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    // --- DIÁLOGO DE CONFIRMAÇÃO: APAGAR TODAS AS CÓPIAS EXTRAS ---
+    if (showDeleteAllDuplicatesDialog) {
+        val extras = viewModel.getExtraDuplicateFiles()
+        val totalExtraMb = extras.sumOf { it.sizeBytes } / (1024.0 * 1024.0)
+        AlertDialog(
+            onDismissRequest = { showDeleteAllDuplicatesDialog = false },
+            title = { Text(text = "Apagar cópias extras?") },
+            text = {
+                Text(
+                    text = "Serão apagadas ${extras.size} cópias duplicadas (${String.format("%.2f MB", totalExtraMb)}).\n\nO arquivo original (mais antigo) de cada grupo será mantido intacto."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteAllDuplicatesDialog = false
+                        viewModel.deleteAllExtraDuplicates()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Apagar Extras")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAllDuplicatesDialog = false }) {
                     Text("Cancelar")
                 }
             }
@@ -293,7 +328,8 @@ fun MainScreen(
 @Composable
 private fun DuplicatesTabContent(
     viewModel: CleanerViewModel,
-    onRequestDelete: (WhatsappFile) -> Unit
+    onRequestDelete: (WhatsappFile) -> Unit,
+    onRequestDeleteAllExtras: () -> Unit
 ) {
     if (viewModel.duplicates.isEmpty() && !viewModel.isLoading) {
         Box(
@@ -309,39 +345,82 @@ private fun DuplicatesTabContent(
         return
     }
 
-    LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        items(viewModel.duplicates) { group ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+    val extras = viewModel.getExtraDuplicateFiles()
+    val extraMb = extras.sumOf { it.sizeBytes } / (1024.0 * 1024.0)
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        if (extras.isNotEmpty()) {
+            Button(
+                onClick = onRequestDeleteAllExtras,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 10.dp),
+                enabled = !viewModel.isDeletingDuplicates,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error
                 )
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Text(
-                        text = "${group.files.size} cópias idênticas",
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                Text(
+                    if (viewModel.isDeletingDuplicates) {
+                        "Apagando cópias..."
+                    } else {
+                        "Apagar ${extras.size} cópias extras (${String.format("%.2f MB", extraMb)})"
+                    }
+                )
+            }
+        }
+
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            items(viewModel.duplicates, key = { it.hash }) { group ->
+                // Ordena do mais antigo para o mais novo para destacar o original
+                val sortedFiles = group.files.sortedBy { it.file.lastModified() }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
                     )
-                    group.files.forEach { file ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "${file.name} (${file.formattedSize()})",
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            TextButton(onClick = { onRequestDelete(file) }) {
-                                Text("Apagar", color = MaterialTheme.colorScheme.error)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = "${sortedFiles.size} cópias idênticas",
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        sortedFiles.forEachIndexed { index, file ->
+                            val isOriginal = index == 0
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${file.name} (${file.formattedSize()})",
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (isOriginal) {
+                                    Text(
+                                        text = "Original",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 8.dp)
+                                    )
+                                } else {
+                                    TextButton(
+                                        onClick = { onRequestDelete(file) },
+                                        enabled = !viewModel.isDeletingDuplicates
+                                    ) {
+                                        Text("Apagar", color = MaterialTheme.colorScheme.error)
+                                    }
+                                }
                             }
                         }
                     }
@@ -376,7 +455,6 @@ private fun AudiosTabContent(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Barra de ação da fila (Comprimir Todos / Cancelar Fila)
         if (viewModel.isCompressingAll) {
             OutlinedButton(
                 onClick = { viewModel.cancelBatchCompression() },
