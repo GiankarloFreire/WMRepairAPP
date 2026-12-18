@@ -8,8 +8,17 @@ import android.os.Environment
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.exemplo.limpadorwhatsapp.ui.MainScreen
 
 class MainActivity : ComponentActivity() {
@@ -17,10 +26,21 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
-                Surface {
-                    // Passamos as duas funções para a MainScreen
+            // Começa seguindo o tema atual do celular (claro ou escuro)
+            val systemDark = isSystemInDarkTheme()
+            var isDarkTheme by remember { mutableStateOf(systemDark) }
+
+            // Escolhe a paleta do Material 3 com base no estado atual
+            val colorScheme = if (isDarkTheme) darkColorScheme() else lightColorScheme()
+
+            MaterialTheme(colorScheme = colorScheme) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
                     MainScreen(
+                        isDarkTheme = isDarkTheme,
+                        onToggleTheme = { isDarkTheme = !isDarkTheme },
                         checkStoragePermission = { hasAllFilesPermission() },
                         onRequestPermission = { requestAllFilesPermission() }
                     )
@@ -29,29 +49,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // Verifica se o app já tem a permissão de Acesso a Todos os Arquivos
     private fun hasAllFilesPermission(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            // Android 11 (API 30) ou superior
             Environment.isExternalStorageManager()
         } else {
-            // Android 10 ou inferior usa as permissões antigas do Manifest
             true
         }
     }
 
-    // Abre a tela de configurações do Android para o usuário ativar a permissão
     private fun requestAllFilesPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             try {
-                // Tenta abrir direto na página do seu aplicativo
                 val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
                     data = Uri.parse("package:$packageName")
                 }
                 startActivity(intent)
             } catch (e: Exception) {
-                // Plano B: se o fabricante do celular bloquear o atalho direto,
-                // abre a lista geral de apps com acesso a arquivos
                 val intent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
                 startActivity(intent)
             }
