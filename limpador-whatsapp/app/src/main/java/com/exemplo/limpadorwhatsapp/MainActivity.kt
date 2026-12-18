@@ -8,6 +8,8 @@ import android.os.Environment
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.exemplo.limpadorwhatsapp.ui.MainScreen
+import com.exemplo.limpadorwhatsapp.ui.SplashScreen
 import com.exemplo.limpadorwhatsapp.ui.theme.WMRepairTheme
 
 class MainActivity : ComponentActivity() {
@@ -27,18 +30,31 @@ class MainActivity : ComponentActivity() {
         setContent {
             val systemDark = isSystemInDarkTheme()
             var isDarkTheme by remember { mutableStateOf(systemDark) }
+            var showSplash by remember { mutableStateOf(true) }
 
             WMRepairTheme(darkTheme = isDarkTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    MainScreen(
-                        isDarkTheme = isDarkTheme,
-                        onToggleTheme = { isDarkTheme = !isDarkTheme },
-                        checkStoragePermission = { hasAllFilesPermission() },
-                        onRequestPermission = { requestAllFilesPermission() }
-                    )
+                    Crossfade(
+                        targetState = showSplash,
+                        animationSpec = tween(durationMillis = 500),
+                        label = "splash_transition"
+                    ) { isSplashVisible ->
+                        if (isSplashVisible) {
+                            SplashScreen(
+                                onSplashFinished = { showSplash = false }
+                            )
+                        } else {
+                            MainScreen(
+                                isDarkTheme = isDarkTheme,
+                                onToggleTheme = { isDarkTheme = !isDarkTheme },
+                                checkStoragePermission = { hasAllFilesPermission() },
+                                onRequestPermission = { requestAllFilesPermission() }
+                            )
+                        }
+                    }
                 }
             }
         }
